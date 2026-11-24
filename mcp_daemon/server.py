@@ -32,7 +32,7 @@ def set_focus_assist(enable: bool) -> None:
             0,
             winreg.KEY_SET_VALUE,
         )
-        value = 2 if enable else 0  # 2 = Oculta tudo (Alarmes apenas)
+        value = 2 if enable else 0  # 2 = Alarms only (suppresses toast notifications)
         winreg.SetValueEx(
             key, "NOC_GLOBAL_SETTING_TOASTS_LEVEL", 0, winreg.REG_DWORD, value
         )
@@ -415,7 +415,7 @@ async def manage_window(
     """
     Brings a specific window to the foreground and maximizes it based on a substring of its title.
     Use this BEFORE taking a screenshot if the target application is not focused or is covered by another window.
-    STRICT RULE: NEVER pass generic browser names like "Chrome" when targeting a web page; ALWAYS pass the specific active tab or document title (e.g., manage_window("Automação"), manage_window("PNetLab"), manage_window("Bloco de Notas")).
+    STRICT RULE: NEVER pass generic browser names like "Chrome" when targeting a web page; ALWAYS pass the specific active tab or document title (e.g., manage_window("Wikipedia"), manage_window("Dashboard"), manage_window("Notepad")).
     """
     await apply_cpu_cooldown()
     logger.info(f"Tool call: manage_window(title_substring={title_substring!r})")

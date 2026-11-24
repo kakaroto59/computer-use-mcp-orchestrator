@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "computer-use-actuator": {
-      "command": "c:\\Users\\Joao\\Documents\\antigravity\\hopeful-hertz\\mcp_daemon\\venv\\Scripts\\python.exe",
+      "command": "C:\\path\\to\\computer-use-mcp-orchestrator\\mcp_daemon\\venv\\Scripts\\python.exe",
       "args": ["-m", "mcp_daemon.server"],
       "env": {
-        "PYTHONPATH": "c:\\Users\\Joao\\Documents\\antigravity\\hopeful-hertz"
+        "PYTHONPATH": "C:\\path\\to\\computer-use-mcp-orchestrator"
       }
     }
   }

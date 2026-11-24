@@ -1,91 +1,131 @@
-# Orquestrador Computer Use Híbrido (Rust + Python MCP)
+# Hybrid Rust + Python MCP Computer Use Orchestrator
 
-Arquitetura de alto desempenho para automação de interface gráfica (*Computer Use*) no Windows, combinando um motor nativo de baixo nível em **Rust (`actuator_core`)** a um servidor de contexto assíncrono em **Python (`mcp_daemon`)** sob o padrão **Model Context Protocol (MCP)**.
+> **High-performance desktop GUI automation & AI infrastructure daemon** uniting a low-level **Rust native actuator (`actuator_core`)** with an asynchronous **Python Model Context Protocol server (`mcp_daemon`)** for deterministic, low-latency LLM computer-use agents on Windows.
 
----
-
-## Principais Funcionalidades e Otimizações
-
-- **Motor Nativo Win32 GDI + Enigo (`actuator_core`)**:
-  - Captura de tela direta via `BitBlt` + `GetDIBits` com conversão BGRA $\to$ RGBA otimizada em modo `--release`.
-  - **GIL-Free Execution**: Liberação do Global Interpreter Lock do Python (`py.allow_threads`) durante a captura de tela e codificação de imagem.
-  - **Prioridade de Tempo Real (`HIGH_PRIORITY_CLASS`)**: Elevação automática da prioridade do processo no agendador do Windows via `SetPriorityClass`.
-  - **Bypass de Isolamento de Desktop (`ensure_input_desktop`)**: Vinculação automática do thread ao desktop interativo ativo (`OpenInputDesktop` + `SetThreadDesktop`) e consciência nativa de DPI Per-Monitor V2 (`DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2`), garantindo mapeamento físico $1:1$ mesmo sob escala de 125%/150%.
-  - **Focus Guard (`focus_guard`)**: Acoplamento de fila de input Win32 (`AttachThreadInput` + `SetForegroundWindow`) imediatamente antes de eventos de mouse e teclado para evitar perda silenciosa de foco.
-  - **Resiliência Avançada (`v0.4.0`)**:
-    - **Bloqueio de Interferência Física (`InputBlockGuard`)**: Guard RAII com `BlockInput(true)` / `BlockInput(false)` durante a injeção de eventos `enigo`.
-    - **Mapeamento Multi-Monitor (`VirtualScreen`)**: Captura e deslocamento de coordenadas via `SM_XVIRTUALSCREEN`, `SM_YVIRTUALSCREEN`, `SM_CXVIRTUALSCREEN` e `SM_CYVIRTUALSCREEN`.
-    - **Prevenção de Suspensão**: `SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)`.
-    - **Focus Assist & Cooldown de CPU (`1.2s`)**: Supressão automática de notificações toast via registro (`winreg` + `atexit`) e limitador de taxa assíncrono (`MIN_TOOL_COOLDOWN = 1.2s`) em todas as ferramentas MCP.
-
-- **Daemon MCP Otimizado para LLMs (`mcp_daemon`)**:
-  - **Coordenadas Relativas Normalizadas (`[0.0, 1.0]`)**: Elimina erros de escala de resolução exigindo `x_rel` e `y_rel` no intervalo estrito `[0.0, 1.0]`, convertidos dinamicamente para pixels físicos da tela ativa.
-  - **Pipeline Visual de Baixo Consumo de Tokens (`process_screenshot_for_llm`)**: Redimensionamento proporcional `LANCZOS` (limite máximo `1024x1024`), conversão para escala de cinza 8-bit (`"L"`) e compressão JPEG (`quality=60, optimize=True`).
-  - **Latência Adaptativa**: Tempos de espera pós-ação calibrados por operação (`50 ms` move, `120 ms` digitação, `250 ms` clique, `650 ms` abertura de menus do sistema).
-  - **Schemas MCP Minificados**: Docstrings e descrições Pydantic compactadas para reduzir o overhead fixo de tokens em cada turno.
+[![Rust](https://img.shields.io/badge/Rust-2021%20%7C%20PyO3%20abi3-orange?logo=rust&logoColor=white)](./actuator_core/Cargo.toml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20Asyncio-blue?logo=python&logoColor=white)](./mcp_daemon/server.py)
+[![MCP](https://img.shields.io/badge/Protocol-MCP%202.x%20(stdio)-purple)](./mcp_daemon/server.py)
+[![Win32](https://img.shields.io/badge/Win32%20GDI-Per--Monitor%20DPI%20v2-0078D6)](./docs/dpi_resilience_and_z_order.md)
+[![Performance](https://img.shields.io/badge/E2E%20Latency--73.1%25%20%7C%20Tokens--74.8%25-brightgreen)](./docs/performance_benchmarks.md)
 
 ---
 
-## Benchmarks de Performance (1920x1080)
+## Executive Summary & Engineering Impact
 
-| Métrica | Baseline Inicial (`dev` RGB) | Pós-Otimização (`--release` + Grayscale 1024px) | Ganho / Redução |
+Connecting multimodal Large Language Models (LLMs) directly to native operating system interfaces presents severe bottlenecks in pure-Python automation stacks: Global Interpreter Lock (GIL) contention during screen capture, DPI coordinate drift under display scaling, silent background focus hijacking, and bloated RGB screenshot payloads that inflate token consumption.
+
+This project implements a **production-hardened hybrid architecture (`v0.4.1`)**:
+- **Native Rust Core (`actuator_core` via PyO3 + Maturin):** Executes Win32 GDI screen capture (`BitBlt` + `GetDIBits`) and JPEG compression outside Python's GIL (`py.allow_threads`), enforces `HIGH_PRIORITY_CLASS` OS scheduling, bypasses sandboxed execution desktops (`OpenInputDesktop` + `SetThreadDesktop`), and guards input injection with RAII `BlockInput` locking.
+- **LLM-Optimized MCP Daemon (`mcp_daemon`):** Exposes **8 stdio MCP tools** operating on resolution-invariant normalized coordinates `[0.0, 1.0]` mapped vectorially via NumPy, and applies a `1024px` 8-bit grayscale `LANCZOS` visual compression pipeline that cuts image token payloads by **74.8%**.
+
+---
+
+## System Architecture & Closed-Loop Visual Feedback
+
+Every actuation tool executes a closed-loop **Perception $\to$ Action $\to$ Stabilization $\to$ Verification** cycle:
+
+```mermaid
+flowchart LR
+    LLM["LLM Agent / MCP Host"] -->|"JSON-RPC stdio<br/>(x_rel, y_rel in [0.0, 1.0])"| MCP["Python MCP Daemon<br/>(mcp_daemon/server.py)"]
+    MCP -->|"apply_cpu_cooldown (1.2s)<br/>NumPy Vectorized Coord Map"| CORE["Rust Native Module (PyO3)<br/>(actuator_core/src/lib.rs)"]
+
+    subgraph Win32["Windows Kernel & GDI Layer"]
+        CORE -->|"ensure_input_desktop +<br/>DPI Per-Monitor v2"| GDI["Win32 GDI Capture<br/>BitBlt + GetDIBits (GIL-Free)"]
+        CORE -->|"InputBlockGuard (RAII) +<br/>AttachThreadInput Focus Guard"| INPUT["Enigo OS Input +<br/>Z-Order HWND Management"]
+    end
+
+    GDI -->|"Raw Buffer (140.36 ms)"| PIPE["LANCZOS 1024px Grayscale<br/>JPEG q=60 Pipeline"]
+    PIPE -->|"Base64 ImageContent (~50 KB)<br/>+ Compact JSON Metadata"| LLM
+```
+
+---
+
+## Performance & Token Optimization Benchmarks (`1920x1080`)
+
+Measured end-to-end on native `1920x1080` Per-Monitor DPI-Aware v2 display hardware:
+
+| Metric | Baseline (`dev` RGB) | Optimized (`--release` + 1024px Grayscale) | Measured Gain |
 | :--- | :---: | :---: | :---: |
-| **Latência de Captura Nativa (Rust)** | `940.73 ms` | **`140.36 ms`** | **-85.1% ($6.7\times$ mais rápido)** |
-| **Latência Total Fim-a-Fim (Captura + LLM Pipeline)** | `940.73 ms` | **`253.46 ms`** | **-73.1% ($3.7\times$ mais rápido)** |
-| **Tamanho do Payload Visual (Base64)** | `197.88 KB` | **`49.93 KB`** | **-74.8% de tráfego/tokens** |
-| **Tamanho do Schema JSON MCP (7 Tools)** | `5.419 bytes` | **`3.400 bytes`** | **-37.3% de overhead fixo** |
+| **Native Capture + Encode Latency (Rust)** | `940.73 ms` | **`140.36 ms`** | **-85.1% ($6.7\times$ faster)** |
+| **End-to-End Capture Latency (Capture + LLM Pipeline)** | `940.73 ms` | **`253.46 ms`** | **-73.1% ($3.7\times$ faster)** |
+| **Visual Payload Size (Base64 Image)** | `197.88 KB` | **`49.93 KB`** | **-74.8% token/context traffic** |
+| **Serialized MCP Tools JSON Schema** | `5,419 bytes` | **`3,400 bytes`** | **-37.3% per-turn fixed overhead** |
 
 ---
 
-## Estrutura do Projeto
+## Systems Engineering & Architectural Trade-Offs
+
+1. **Hybrid Rust (`PyO3` + `abi3`) + Python (`asyncio`) vs. Pure Python:**
+   - Moving Win32 GDI frame capture, `BGRA -> RGBA` channel swizzling, and JPEG encoding into `--release` Rust inside `py.allow_threads` eliminates GIL blocking on the `asyncio` MCP event loop and cuts native capture latency by **85.1%**.
+2. **Normalized `[0.0, 1.0]` Coordinates + `1024px` Grayscale `LANCZOS` Pipeline:**
+   - Exposing resolution-independent `[0.0, 1.0]` coordinates mapped via vectorized NumPy (`np.clip(np.rint(dims * coords_rel), 0, dims - 1)`) decouples LLM spatial reasoning from physical monitor resolution. Downscaling to max `1024px` 8-bit grayscale (`mode="L"`, JPEG `quality=60, optimize=True`) shrinks payloads from `197.88 KB` to `49.93 KB` without degrading UI text/button legibility.
+3. **Sandbox Desktop Escape & Per-Monitor DPI Awareness v2:**
+   - Agent subprocess shells can inherit non-interactive Windows desktops (`ERROR_INVALID_HANDLE / 0x80070006`). Calling `OpenInputDesktop` + `SetThreadDesktop` reconnects the actuator thread to `WinSta0\default`, while `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` enforces exact $1:1$ physical pixel coordinates even at 125%/150% OS scaling.
+4. **Deterministic Z-Order, Focus Guard & Environmental Hardening:**
+   - Combines `EnumWindows` + `ShowWindow(SW_RESTORE / SW_MAXIMIZE)` + `AttachThreadInput` (`focus_guard`) to eliminate Alt+Tab thumbnail collisions; protects physical input via RAII `InputBlockGuard` (`BlockInput`); prevents OS sleep via `SetThreadExecutionState`; suppresses Windows toast popups via `winreg` (`atexit`-restored); and enforces `MIN_TOOL_COOLDOWN = 1.2s`.
+
+---
+
+## Exposed MCP Tool Surface (8 Tools)
+
+1. **`capture_screen`**: Captures an optimized `1024px` grayscale JPEG screenshot in Base64 alongside physical `(screen_width, screen_height)` metadata.
+2. **`execute_click`**: Moves cursor and triggers `left` / `right` / `middle` click at normalized coordinates `(x_rel, y_rel)` $\in [0.0, 1.0]$, returning visual feedback.
+3. **`execute_type`**: Injects text into the focused window (protected by `focus_guard`) with optional `press_enter` and adaptive stabilization delay.
+4. **`execute_press_key`**: Dispatches single keystrokes (`enter`, `tab`, `esc`, `backspace`, `win`, arrows, `f1`–`f12`, `delete`).
+5. **`execute_hotkey`**: Executes ordered key combinations (e.g., `["win", "r"]`, `["ctrl", "c"]`, `["alt", "f4"]`).
+6. **`execute_scroll`**: Scrolls vertically or horizontally (`up`, `down`, `left`, `right`).
+7. **`execute_move`**: Repositions the cursor cleanly to `(x_rel, y_rel)` $\in [0.0, 1.0]$ without clicking.
+8. **`manage_window`**: Uses Win32 `EnumWindows` + `focus_guard` to restore, foreground, and maximize a specific window matching an exact active tab or document title substring.
+
+---
+
+## Engineering Deep-Dive Documentation
+- **[Architecture & Root Cause Analysis (RCA)](./docs/architecture_and_rca.md)** — Initial 4-phase design, End-to-End validation, and Win32 RCA resolutions (`0x80070006`, DPI scaling, Electron focus hijacking, off-viewport `WM_NCHITTEST`).
+- **[Performance & Token Optimization Benchmarks](./docs/performance_benchmarks.md)** — Before/After measurements, GIL release details, `LANCZOS` grayscale compression, and MCP schema minification.
+- **[Per-Monitor DPI v2, Resilience & Z-Order Management (`v0.4.1`)](./docs/dpi_resilience_and_z_order.md)** — Multi-monitor `VirtualScreen`, RAII `InputBlockGuard`, `manage_window` design, and OS edge-case roadmap.
+
+### Related Portfolio Showcase
+- **[`enterprise-dataops-automation-suite`](https://github.com/kakaroto59/enterprise-dataops-automation-suite)** — Vectorized Python, Pandas & NumPy DataOps ETL pipelines, atomic compliance rules engine, and dynamic Excel formula synchronization.
+
+---
+
+## Repository Structure
 
 ```text
-├── actuator_core/                         # Módulo nativo em Rust (PyO3 + maturin)
-│   ├── Cargo.toml                         # Dependências (pyo3, enigo, windows GDI/Win32, image)
+computer-use-mcp-orchestrator/
+├── actuator_core/                         # Native Rust PyO3 extension (Win32 GDI + Enigo)
+│   ├── Cargo.toml                         # Dependencies: pyo3 (abi3-py310), enigo, xcap, image, windows
 │   └── src/
-│       └── lib.rs                         # GDI capture, GIL release, Focus Guard, Input Desktop attach
-├── mcp_daemon/                            # Servidor Model Context Protocol em Python
-│   ├── requirements.txt                   # mcp, maturin, pydantic, Pillow, numpy
+│       └── lib.rs                         # GIL-free GDI capture, Focus Guard, InputBlockGuard, DPI v2
+├── mcp_daemon/                            # Python asyncio Model Context Protocol (MCP) server
 │   ├── __init__.py
-│   └── server.py                          # Servidor MCP stdio, coordenadas [0.0, 1.0] e pipeline LANCZOS
-├── antigravity_mcp_config.json            # Configuração do servidor MCP para o cliente LLM
-├── test_actuator.py                       # Suíte de testes de integração e benchmark
-├── relatorio_execucao_orquestrador_mcp.md # Relatório técnico do teste E2E e RCA inicial
-├── relatorio_de_otimizacao.md             # Relatório de benchmarks pós-otimização
+│   ├── requirements.txt                   # mcp, maturin, pydantic, Pillow, numpy
+│   └── server.py                          # stdio MCP server, [0.0, 1.0] NumPy mapping, 1024px pipeline
+├── docs/
+│   ├── architecture_and_rca.md            # System architecture & Win32 RCA documentation
+│   ├── performance_benchmarks.md          # Latency & LLM token optimization benchmarks
+│   └── dpi_resilience_and_z_order.md      # Resilience v0.4.1, Z-Order & DPI Per-Monitor v2
+├── antigravity_mcp_config.json            # Portable MCP host configuration template
+├── test_actuator.py                       # Integration test & latency benchmark suite
 └── README.md
 ```
 
 ---
 
-## Ferramentas MCP Expostas (`tools`)
+## Build, Test & Execution
 
-Todas as ferramentas de atuação executam o ciclo de feedback visual fechado (ação $\to$ estabilização adaptativa $\to$ captura otimizada em Base64):
-
-1. **`capture_screen`**: Captura a tela otimizada (JPEG 1024px Grayscale em Base64) e retorna a resolução física `(width, height)`.
-2. **`execute_click`**: Move o cursor e clica nas coordenadas relativas `(x_rel, y_rel)` $\in [0.0, 1.0]$ (`left`, `right`, `middle`, simples ou duplo).
-3. **`execute_type`**: Digita texto no elemento em foco (protegido por `focus_guard`) com suporte a `press_enter`.
-4. **`execute_press_key`**: Pressiona tecla única (`enter`, `tab`, `esc`, `backspace`, `win`, setas, `f1`–`f12`).
-5. **`execute_hotkey`**: Dispara atalho combinado (ex.: `["win", "r"]`, `["ctrl", "c"]`, `["alt", "f4"]`).
-6. **`execute_scroll`**: Rola a roda do mouse (`up`, `down`, `left`, `right`).
-7. **`execute_move`**: Move o cursor para `(x_rel, y_rel)` $\in [0.0, 1.0]$ sem clicar.
-8. **`manage_window`**: Traz uma janela específica para o topo do Z-Order e a maximiza via API Win32 (`EnumWindows` + `SW_MAXIMIZE` + `SetForegroundWindow`) com base no título específico da aba/documento ativo.
-
----
-
-## Compilação e Execução
-
-### 1. Compilar o Módulo Nativo Rust (Modo Release)
+### 1. Build Native Rust Extension (Release Mode)
 ```powershell
 .\mcp_daemon\venv\Scripts\maturin.exe develop --release --manifest-path .\actuator_core\Cargo.toml
 ```
 
-### 2. Executar a Suíte de Testes e Benchmarks
+### 2. Run Integration Tests & Benchmarks
 ```powershell
 $env:PYTHONPATH = (Get-Location).Path
 .\mcp_daemon\venv\Scripts\python.exe test_actuator.py
 ```
 
-### 3. Iniciar o Servidor MCP (`stdio`)
+### 3. Start the MCP Server (`stdio`)
 ```powershell
 $env:PYTHONPATH = (Get-Location).Path
 .\mcp_daemon\venv\Scripts\python.exe -m mcp_daemon.server
