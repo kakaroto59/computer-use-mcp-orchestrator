@@ -1,6 +1,6 @@
 # Hybrid Rust + Python MCP Computer Use Orchestrator
 
-> **High-performance desktop GUI automation & AI infrastructure daemon** uniting a low-level **Rust native actuator (`actuator_core`)** with an asynchronous **Python Model Context Protocol server (`mcp_daemon`)** for deterministic, low-latency LLM computer-use agents on Windows.
+> **Personal R&D & Continuous Learning Project — High-performance desktop GUI automation & AI infrastructure daemon** uniting a low-level **Rust native actuator (`actuator_core`)** with an asynchronous **Python Model Context Protocol server (`mcp_daemon`)** for deterministic, low-latency LLM computer-use agents on Windows.
 
 [![Rust](https://img.shields.io/badge/Rust-2021%20%7C%20PyO3%20abi3-orange?logo=rust&logoColor=white)](./actuator_core/Cargo.toml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20Asyncio-blue?logo=python&logoColor=white)](./mcp_daemon/server.py)
@@ -12,9 +12,7 @@
 
 ## Executive Summary & Engineering Impact
 
-Connecting multimodal Large Language Models (LLMs) directly to native operating system interfaces presents severe bottlenecks in pure-Python automation stacks: Global Interpreter Lock (GIL) contention during screen capture, DPI coordinate drift under display scaling, silent background focus hijacking, and bloated RGB screenshot payloads that inflate token consumption.
-
-This project implements a **production-hardened hybrid architecture (`v0.4.1`)**:
+Connecting multimodal Large Language Models (LLMs) directly to native operating system interfaces presents severe bottlenecks in pure-Python automation stacks: Global Interpreter Lock (GIL) contention during screen capture, DPI coordinate drift under display scaling, silent background focus hijacking, and bloated RGB screenshot payloads that inflate token consumption. Built independently as a self-directed R&D project outside work to deepen my systems engineering skills in Rust and AI agent protocols, this repository implements a **production-hardened hybrid architecture (`v0.4.1`)**:
 - **Native Rust Core (`actuator_core` via PyO3 + Maturin):** Executes Win32 GDI screen capture (`BitBlt` + `GetDIBits`) and JPEG compression outside Python's GIL (`py.allow_threads`), enforces `HIGH_PRIORITY_CLASS` OS scheduling, attaches non-interactive subprocess threads cleanly to the active input desktop (`WinSta0\default` via `OpenInputDesktop` + `SetThreadDesktop`), and guards input injection with RAII `BlockInput` locking.
 - **LLM-Optimized MCP Daemon (`mcp_daemon`):** Exposes **8 stdio MCP tools** operating on resolution-invariant normalized coordinates `[0.0, 1.0]` mapped vectorially via NumPy, and applies a `1024px` 8-bit grayscale `LANCZOS` visual compression pipeline that cuts image token payloads by **74.8%**.
 
@@ -85,7 +83,7 @@ Measured end-to-end on native `1920x1080` Per-Monitor DPI-Aware v2 display hardw
 - **[Per-Monitor DPI v2, Resilience & Z-Order Management (`v0.4.1`)](./docs/dpi_resilience_and_z_order.md)** — Multi-monitor `VirtualScreen`, RAII `InputBlockGuard`, `manage_window` design, and OS edge-case roadmap.
 
 ### Related Portfolio Showcase
-- **[`enterprise-dataops-automation-suite`](https://github.com/kakaroto59/enterprise-dataops-automation-suite)** — Vectorized Python, Pandas & NumPy DataOps ETL pipelines, atomic compliance rules engine, and dynamic Excel formula synchronization.
+- **[`enterprise-dataops-automation-suite`](https://github.com/kakaroto59/enterprise-dataops-automation-suite)** *(Central Engineering Portfolio Hub)* — 6-chapter Telecom DataOps automation belt in Python, Pandas & NumPy (NumPy KML sector polygons, spectrum consolidation, $O(N)$ hash-join sync, vectorized validator, atomic compliance auditor, and SLA ETL) plus upcoming workplace & R&D tracks.
 
 ---
 
