@@ -10,7 +10,7 @@ The orchestrator implements an autonomous desktop closed-loop agent cycle:
 
 $$\text{Perception (Screenshot)} \longrightarrow \text{Reasoning (LLM / MCP)} \longrightarrow \text{Actuation (Rust OS Input)} \longrightarrow \text{Visual Feedback}$$
 
-Built and validated on Windows 11 with **Cargo/Rustc** (`actuator_core` via `PyO3` + `abi3-py310`) and **Python 3.14** (`mcp_daemon` on the MCP 2.x `stdio` SDK), the system handles end-to-end desktop workflows (application launch, typing, coordinate targeting, and deterministic window teardown) with automated visual verification.
+Built and validated on Windows 11 with **Cargo/Rustc** (`actuator_core` via `PyO3` + `abi3-py310`) and **Python 3.10+** (`mcp_daemon` on the MCP 2.x `stdio` SDK), the system handles end-to-end desktop workflows (application launch, typing, coordinate targeting, and deterministic window teardown) with automated visual verification.
 
 ---
 

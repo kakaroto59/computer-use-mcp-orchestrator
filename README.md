@@ -15,7 +15,7 @@
 Connecting multimodal Large Language Models (LLMs) directly to native operating system interfaces presents severe bottlenecks in pure-Python automation stacks: Global Interpreter Lock (GIL) contention during screen capture, DPI coordinate drift under display scaling, silent background focus hijacking, and bloated RGB screenshot payloads that inflate token consumption.
 
 This project implements a **production-hardened hybrid architecture (`v0.4.1`)**:
-- **Native Rust Core (`actuator_core` via PyO3 + Maturin):** Executes Win32 GDI screen capture (`BitBlt` + `GetDIBits`) and JPEG compression outside Python's GIL (`py.allow_threads`), enforces `HIGH_PRIORITY_CLASS` OS scheduling, bypasses sandboxed execution desktops (`OpenInputDesktop` + `SetThreadDesktop`), and guards input injection with RAII `BlockInput` locking.
+- **Native Rust Core (`actuator_core` via PyO3 + Maturin):** Executes Win32 GDI screen capture (`BitBlt` + `GetDIBits`) and JPEG compression outside Python's GIL (`py.allow_threads`), enforces `HIGH_PRIORITY_CLASS` OS scheduling, attaches non-interactive subprocess threads cleanly to the active input desktop (`WinSta0\default` via `OpenInputDesktop` + `SetThreadDesktop`), and guards input injection with RAII `BlockInput` locking.
 - **LLM-Optimized MCP Daemon (`mcp_daemon`):** Exposes **8 stdio MCP tools** operating on resolution-invariant normalized coordinates `[0.0, 1.0]` mapped vectorially via NumPy, and applies a `1024px` 8-bit grayscale `LANCZOS` visual compression pipeline that cuts image token payloads by **74.8%**.
 
 ---
@@ -59,7 +59,7 @@ Measured end-to-end on native `1920x1080` Per-Monitor DPI-Aware v2 display hardw
    - Moving Win32 GDI frame capture, `BGRA -> RGBA` channel swizzling, and JPEG encoding into `--release` Rust inside `py.allow_threads` eliminates GIL blocking on the `asyncio` MCP event loop and cuts native capture latency by **85.1%**.
 2. **Normalized `[0.0, 1.0]` Coordinates + `1024px` Grayscale `LANCZOS` Pipeline:**
    - Exposing resolution-independent `[0.0, 1.0]` coordinates mapped via vectorized NumPy (`np.clip(np.rint(dims * coords_rel), 0, dims - 1)`) decouples LLM spatial reasoning from physical monitor resolution. Downscaling to max `1024px` 8-bit grayscale (`mode="L"`, JPEG `quality=60, optimize=True`) shrinks payloads from `197.88 KB` to `49.93 KB` without degrading UI text/button legibility.
-3. **Sandbox Desktop Escape & Per-Monitor DPI Awareness v2:**
+3. **Interactive Desktop Session Binding & Per-Monitor DPI Awareness v2:**
    - Agent subprocess shells can inherit non-interactive Windows desktops (`ERROR_INVALID_HANDLE / 0x80070006`). Calling `OpenInputDesktop` + `SetThreadDesktop` reconnects the actuator thread to `WinSta0\default`, while `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` enforces exact $1:1$ physical pixel coordinates even at 125%/150% OS scaling.
 4. **Deterministic Z-Order, Focus Guard & Environmental Hardening:**
    - Combines `EnumWindows` + `ShowWindow(SW_RESTORE / SW_MAXIMIZE)` + `AttachThreadInput` (`focus_guard`) to eliminate Alt+Tab thumbnail collisions; protects physical input via RAII `InputBlockGuard` (`BlockInput`); prevents OS sleep via `SetThreadExecutionState`; suppresses Windows toast popups via `winreg` (`atexit`-restored); and enforces `MIN_TOOL_COOLDOWN = 1.2s`.

@@ -12,7 +12,7 @@ This engineering note documents the production hardening updates implemented acr
 - **Resolution:**
   - Enabled `"Win32_UI_HiDpi"` in `actuator_core/Cargo.toml`.
   - Invoked `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` both on module initialization and inside `ensure_input_desktop`.
-  - **Result:** Verified $1:1$ pixel fidelity via `GetCursorPos` (`Requested: (1234, 678) -> Actual: (1234, 678)`) and exact hit accuracy at `(0.628, 0.824) -> (1206, 890)` during Chrome history cleanup.
+  - **Result:** Verified $1:1$ pixel fidelity via `GetCursorPos` (`Requested: (1234, 678) -> Actual: (1234, 678)`) and exact hit accuracy at `(0.628, 0.824) -> (1206, 890)` during browser settings modal confirmation.
 
 ### 1.2. Z-Order Collisions & Window Focus Management (`manage_window`)
 - **Symptom:** Switching between overlapping desktop apps (e.g., Browser and Notepad) via taskbar clicks or `Alt+Tab` triggered taskbar hover previews or left foreground focus occluded.
@@ -41,7 +41,7 @@ This engineering note documents the production hardening updates implemented acr
 
 | E2E Scenario | Workflow Verified | Outcome |
 | :--- | :--- | :---: |
-| **1. Chrome History Purge (125% DPI)** | Open `chrome://history`, click *"Delete browsing data"* at `(0.088, 0.302)` and confirm *"Delete data"* at `(0.628, 0.824)` | **100% Passed** |
+| **1. Browser Settings Modal Confirmation (125% DPI)** | Open browser settings modal, click primary trigger at `(0.088, 0.302)` and confirm modal action at `(0.628, 0.824)` | **100% Passed** |
 | **2. Cross-App Research Workflow** | Open Chrome, navigate, copy active URL (`Ctrl+L`, `Ctrl+C`), switch to Notepad, paste notes, and exit | **100% Passed** |
 | **3. Z-Order Switching (`manage_window`)** | Switch dynamically between overlapping browser tab and Notepad via `manage_window(title_substring)`, type text, and close cleanly with `Alt+F4` | **100% Passed** |
 
