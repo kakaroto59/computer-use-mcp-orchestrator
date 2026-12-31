@@ -7,6 +7,7 @@
 [![MCP](https://img.shields.io/badge/Protocol-MCP%202.x%20(stdio)-purple)](./mcp_daemon/server.py)
 [![Win32](https://img.shields.io/badge/Win32%20GDI-Per--Monitor%20DPI%20v2-0078D6)](./docs/dpi_resilience_and_z_order.md)
 [![Performance](https://img.shields.io/badge/E2E%20Latency-253ms%20%7C%20Payload%20~50KB-brightgreen)](./docs/performance_benchmarks.md)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red)](./LICENSE)
 
 ---
 
@@ -127,6 +128,7 @@ computer-use-mcp-orchestrator/
 ├── fluxograma_arquitetura.html            # Interactive HTML architecture flowchart
 ├── test_harness_window.py                 # Cross-process DPI-aware Tkinter test sandbox
 ├── test_actuator.py                       # v0.5.0 validation suite (Core 1-4 + Extras E1-E5)
+├── LICENSE                                # PolyForm Noncommercial License 1.0.0
 └── README.md
 ```
 
@@ -152,3 +154,11 @@ $env:PYTHONPATH = (Get-Location).Path
 $env:PYTHONPATH = (Get-Location).Path
 .\mcp_daemon\venv\Scripts\python.exe -m mcp_daemon.server
 ```
+
+---
+
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](./LICENSE) (`PolyForm-Noncommercial-1.0.0`). Personal, educational, research, and noncommercial use is permitted; commercial use requires separate written permission from the author.
+
+`Required Notice: Copyright 2026 João Vitor Ferreira Oliveira (https://github.com/kakaroto59/computer-use-mcp-orchestrator)`
