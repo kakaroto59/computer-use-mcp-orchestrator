@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluxograma da Arquitetura — Computer Use MCP Orchestrator v0.4.1</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #eab308;
+      --chart-3: #0891b2;
+      --chart-4: #9333ea;
+      --chart-5: #10b981;
+    }
+
+    [data-theme="dark"] {
+      --background: #0b1120;
+      --card: #111827;
+      --content: #1e293b;
+      --border: #334155;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #facc15;
+      --chart-3: #22d3ee;
+      --chart-4: #c084fc;
+      --chart-5: #34d399;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .font-mono {
+      font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .header-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-info {
+      flex: 1 1 380px;
+      min-width: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge-version {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .muted {
+      color: var(--muted-foreground);
+    }
+
+    .text-xs {
+      font-size: 12px;
+    }
+
+    .text-sm {
+      font-size: 14px;
+    }
+
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(115px, 1fr));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .controls-bar {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      color: var(--foreground);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.88;
+    }
+
+    .btn-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      background-color: var(--card);
+    }
+
+    /* Miro Section */
+    .miro-section {
+      overflow: hidden;
+    }
+
+    .miro-toolbar {
+      padding: 12px 16px;
+      background-color: var(--content);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .miro-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .miro-logo {
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 12px;
+      background-color: #facc15;
+      color: #0f172a;
+    }
+
+    .miro-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .legend-diamond {
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .miro-canvas-bg {
+      background-color: var(--card);
+      background-image: radial-gradient(var(--border) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    #miro-svg-wrap {
+      margin: 0 auto;
+      width: 100%;
+      min-width: 880px;
+      max-width: 1200px;
+      transition: width 0.15s ease;
+    }
+
+    #miro-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Main 12-col Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .layers-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .layer-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .layer-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .layer-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .flow-node {
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .flow-node:hover {
+      transform: translateY(-1px);
+    }
+
+    .flow-node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .flow-node ul {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .miro-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, filter 0.16s ease;
+    }
+
+    .miro-node:hover {
+      filter: brightness(1.06);
+    }
+
+    .flow-node.dimmed,
+    .miro-node.dimmed {
+      opacity: 0.22;
+    }
+
+    .flow-node.active-node {
+      box-shadow: 0 0 0 2px var(--primary);
+      border-color: var(--primary);
+    }
+
+    .miro-node.active-node .miro-shape {
+      stroke: var(--foreground);
+      stroke-width: 3;
+    }
+
+    .connector-line,
+    .miro-edge {
+      transition: opacity 0.2s ease;
+    }
+
+    .connector-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 2px 0;
+    }
+
+    .connector-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .connector-line.dimmed,
+    .miro-edge.dimmed {
+      opacity: 0.14;
+    }
+
+    .sidebar-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .sidebar-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .inspector-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      color: var(--primary);
+    }
+
+    .inspector-meta {
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .steps-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .steps-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .repo-tree {
+      margin: 0;
+      background-color: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted-foreground);
+      overflow-x: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sidebar-full {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1120px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-full {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        padding: 12px;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      .grid-3, .grid-4, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .miro-legend {
+        border-left: none;
+        padding-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Cabeçalho, Métricas e Controles -->
+    <header class="card header-card">
+      <div class="header-top">
+        <div class="header-info">
+          <div class="badge-row">
+            <span class="badge-version">v0.4.1</span>
+            <span class="text-xs font-mono muted">hopeful-hertz • computer-use-actuator</span>
+          </div>
+          <h1>Fluxograma da Arquitetura — Orquestrador Computer Use Híbrido</h1>
+          <p class="text-sm muted">
+            Arquivo exportável autônomo combinando o quadro de fluxo estilo Miro (com decisões e ciclo fechado) e a arquitetura detalhada em 4 camadas.
+          </p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="text-xs muted">Captura Nativa</div>
+            <div class="metric-value font-mono tabular-nums" style="color:var(--success);">140.36 ms</div>
+          </div>
+          <div class="metric-box">
+            <div class="text-xs muted">Payload LLM</div>
+            <div class="metric-value font-mono tabular-nums" style="color:var(--chart-1);">~49.9 KB</div>
+          </div>
+          <div class="metric-box">
+            <div class="text-xs muted">MCP Tools</div>
+            <div class="metric-value font-mono tabular-nums" style="color:var(--primary);">8 ativas</div>
+          </div>
+          <div class="metric-box">
+            <div class="text-xs muted">CPU Cooldown</div>
+            <div class="metric-value font-mono tabular-nums" style="color:var(--warning);">1.20 s</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="btn-group" role="tablist" aria-label="Filtrar caminho do fluxograma">
+          <span class="text-xs muted" style="font-weight:600;margin-right:2px;">Destacar fluxo:</span>
+          <button type="button" data-flow="all" class="btn btn-active flow-btn">Fluxo Completo</button>
+          <button type="button" data-flow="input" class="btn flow-btn">Ação Mouse / Teclado</button>
+          <button type="button" data-flow="vision" class="btn flow-btn">Captura &amp; Pipeline Visual</button>
+          <button type="button" data-flow="zorder" class="btn flow-btn">Gestão de Janelas (Z-Order)</button>
+        </div>
+
+        <div class="btn-group">
+          <span class="text-xs muted" style="font-weight:600;margin-right:2px;">Visualização:</span>
+          <button type="button" data-view="both" class="btn btn-active view-btn">Miro + Camadas</button>
+          <button type="button" data-view="miro" class="btn view-btn">Apenas Quadro Miro</button>
+          <button type="button" data-view="layers" class="btn view-btn">Apenas Camadas</button>
+          <button type="button" id="theme-toggle" class="btn" title="Alternar entre tema claro e escuro">Tema: Claro</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- QUADRO VISUAL ESTILO MIRO -->
+    <section id="miro-section" class="card miro-section">
+      <div class="miro-toolbar">
+        <div class="miro-title-wrap">
+          <span class="miro-logo">miro</span>
+          <h3>Fluxograma Visual (Estilo Miro)</h3>
+          <div class="miro-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#1e293b;"></span>LLM</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#facc15;"></span>MCP Python</span>
+            <span class="legend-item"><span class="legend-diamond" style="background:#f97316;"></span>Decisão</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2563eb;"></span>Rust Nativo</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>GDI Captura</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fda4af;"></span>Pipeline / Erro</span>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" id="zoom-out" class="btn btn-sm font-mono" title="Diminuir zoom">-</button>
+          <button type="button" id="zoom-reset" class="btn btn-sm font-mono tabular-nums" title="Resetar zoom">100%</button>
+          <button type="button" id="zoom-in" class="btn btn-sm font-mono" title="Aumentar zoom">+</button>
+          <button type="button" id="download-svg" class="btn btn-sm" title="Exportar quadro Miro como arquivo .svg">Baixar SVG</button>
+        </div>
+      </div>
+
+      <div class="miro-canvas-bg">
+        <div id="miro-svg-wrap">
+          <svg id="miro-svg" viewBox="0 0 1200 595" role="img" aria-label="Fluxograma estilo Miro da arquitetura Computer Use MCP" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+              </marker>
+              <marker id="arrow-success" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--success)" />
+              </marker>
+              <marker id="arrow-error" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--error)" />
+              </marker>
+              <marker id="arrow-zorder" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--chart-4)" />
+              </marker>
+            </defs>
+
+            <!-- CONECTORES E SETAS -->
+            <path class="miro-edge" data-flows="all input vision zorder" d="M 165 261 L 191 261" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+            <path class="miro-edge" data-flows="all input vision zorder" d="M 345 261 L 371 261" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+
+            <!-- Ramo Superior: Z-Order -->
+            <path class="miro-edge" data-flows="all zorder" d="M 430 205 L 430 94 Q 430 84 440 84 L 526 84" fill="none" stroke="var(--chart-4)" stroke-width="2.2" marker-end="url(#arrow-zorder)" />
+            <g class="miro-edge" data-flows="all zorder">
+              <rect x="448" y="64" width="64" height="20" rx="6" fill="var(--background)" stroke="var(--chart-4)" stroke-width="1" />
+              <text x="480" y="78" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Z-Order</text>
+            </g>
+            <path class="miro-edge" data-flows="all zorder" d="M 675 84 L 721 84" fill="none" stroke="var(--chart-4)" stroke-width="2.2" marker-end="url(#arrow-zorder)" />
+            <path class="miro-edge" data-flows="all zorder" d="M 900 84 L 1092 84 Q 1102 84 1102 94 L 1102 131" fill="none" stroke="var(--chart-4)" stroke-width="2.2" marker-end="url(#arrow-zorder)" />
+
+            <!-- Ramo Central: Input -->
+            <path class="miro-edge" data-flows="all input" d="M 485 261 L 526 261" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+            <text x="505" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Input</text>
+            <path class="miro-edge" data-flows="all input" d="M 675 261 L 701 261" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+            <path class="miro-edge" data-flows="all input" d="M 805 261 L 841 261" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+            <text x="823" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">Sim</text>
+            <path class="miro-edge" data-flows="all input" d="M 1000 261 L 1008 261 Q 1014 261 1014 255 L 1014 178 Q 1014 172 1020 172 L 1021 172" fill="none" stroke="var(--muted-foreground)" stroke-width="2" marker-end="url(#arrow-neutral)" />
+
+            <!-- Ramo de Erro (Bounds Não) -->
+            <path class="miro-edge" data-flows="all input" d="M 755 309 L 755 334" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#arrow-error)" />
+            <text x="774" y="326" text-anchor="middle" font-size="12" font-weight="600" fill="var(--error)">Não</text>
+            <path class="miro-edge" data-flows="all input" d="M 700 365 L 122 365 Q 110 365 110 353 L 110 301" fill="none" stroke="var(--error)" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-error)" />
+            <text x="530" y="357" text-anchor="middle" font-size="12" font-weight="500" fill="var(--error)">Retorno imediato de erro de validação</text>
+
+            <!-- Ramo Inferior: Visão -->
+            <path class="miro-edge" data-flows="all vision" d="M 430 317 L 430 454 Q 430 464 440 464 L 526 464" fill="none" stroke="var(--success)" stroke-width="2.2" marker-end="url(#arrow-success)" />
+            <g class="miro-edge" data-flows="all vision">
+              <rect x="448" y="444" width="56" height="20" rx="6" fill="var(--background)" stroke="var(--success)" stroke-width="1" />
+              <text x="476" y="458" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">Visão</text>
+            </g>
+            <path class="miro-edge" data-flows="all vision" d="M 675 464 L 998 464 Q 1006 464 1006 454 L 1006 202 Q 1006 196 1014 196 L 1021 196" fill="none" stroke="var(--success)" stroke-width="2.2" marker-end="url(#arrow-success)" />
+
+            <!-- Captura GDI -> Pipeline LLM -->
+            <path class="miro-edge" data-flows="all input vision zorder" d="M 1102 219 L 1102 351" fill="none" stroke="var(--success)" stroke-width="2.2" marker-end="url(#arrow-success)" />
+            <g class="miro-edge" data-flows="all input vision zorder">
+              <rect x="1032" y="274" width="140" height="22" rx="6" fill="var(--background)" stroke="var(--success)" stroke-width="1" />
+              <text x="1102" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">~140 ms GIL-Free</text>
+            </g>
+
+            <!-- Ciclo Fechado de Feedback Visual -->
+            <path class="miro-edge" data-flows="all input vision zorder" d="M 1102 439 L 1102 544 Q 1102 558 1088 558 L 96 558 Q 82 558 82 544 L 82 301" fill="none" stroke="var(--success)" stroke-width="2.5" marker-end="url(#arrow-success)" />
+            <g class="miro-edge" data-flows="all input vision zorder">
+              <rect x="380" y="544" width="440" height="26" rx="13" fill="var(--background)" stroke="var(--success)" stroke-width="1.5" />
+              <text x="600" y="561" text-anchor="middle" font-size="12" font-weight="700" fill="var(--success)">
+                Ciclo Fechado de Feedback Visual: ~49.9 KB JPEG Base64 + JSON (stdout)
+              </text>
+            </g>
+
+            <!-- NÓS GEOMÉTRICOS (ESTILO MIRO) -->
+            <g class="miro-node" data-id="llm-intent" data-flows="all input vision zorder">
+              <rect class="miro-shape" x="20" y="225" width="145" height="72" rx="16" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+              <text x="92.5" y="255" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">Intenção / LLM</text>
+              <text x="92.5" y="276" text-anchor="middle" font-size="12" fill="#cbd5e1">Antigravity Gemini</text>
+            </g>
+
+            <g class="miro-node" data-id="py-cooldown" data-flows="all input vision zorder">
+              <rect class="miro-shape" x="195" y="225" width="150" height="72" rx="10" fill="#facc15" stroke="#eab308" stroke-width="1.5" />
+              <text x="270" y="250" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MCP Daemon</text>
+              <text x="270" y="268" text-anchor="middle" font-size="12" fill="#1e293b">Cooldown 1.2s</text>
+              <text x="270" y="285" text-anchor="middle" font-size="12" fill="#1e293b">+ Focus Assist</text>
+            </g>
+
+            <g class="miro-node" data-id="mcp-transport" data-flows="all input vision zorder">
+              <polygon class="miro-shape" points="430,205 485,261 430,317 375,261" fill="#f97316" stroke="#ea580c" stroke-width="1.5" />
+              <text x="430" y="256" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Tipo de</text>
+              <text x="430" y="273" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Tool?</text>
+            </g>
+
+            <g class="miro-node" data-id="tool-window" data-flows="all zorder">
+              <rect class="miro-shape" x="530" y="48" width="145" height="72" rx="10" fill="#facc15" stroke="#eab308" stroke-width="1.5" />
+              <text x="602.5" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">manage_window</text>
+              <text x="602.5" y="96" text-anchor="middle" font-size="12" fill="#1e293b">Hiper-Especificidade</text>
+            </g>
+
+            <g class="miro-node" data-id="rust-input-zorder" data-flows="all zorder">
+              <rect class="miro-shape" x="725" y="48" width="175" height="72" rx="10" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5" />
+              <text x="812.5" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Rust focus_window</text>
+              <text x="812.5" y="90" text-anchor="middle" font-size="12" fill="#dbeafe">EnumWindows + DWM</text>
+              <text x="812.5" y="106" text-anchor="middle" font-size="12" fill="#dbeafe">SW_MAXIMIZE</text>
+            </g>
+
+            <g class="miro-node" data-id="py-norm" data-flows="all input">
+              <rect class="miro-shape" x="530" y="225" width="145" height="72" rx="10" fill="#facc15" stroke="#eab308" stroke-width="1.5" />
+              <text x="602.5" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">_norm_to_pixel</text>
+              <text x="602.5" y="272" text-anchor="middle" font-size="12" fill="#1e293b">NumPy [0.0, 1.0]</text>
+              <text x="602.5" y="288" text-anchor="middle" font-size="12" fill="#1e293b">ou Teclas/Texto</text>
+            </g>
+
+            <g class="miro-node" data-id="py-bounds-check" data-flows="all input">
+              <polygon class="miro-shape" points="755,213 805,261 755,309 705,261" fill="#f97316" stroke="#ea580c" stroke-width="1.5" />
+              <text x="755" y="257" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Bounds</text>
+              <text x="755" y="273" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">OK?</text>
+            </g>
+
+            <g class="miro-node" data-id="py-bounds-error" data-flows="all input">
+              <rect class="miro-shape" x="700" y="338" width="110" height="54" rx="10" fill="#fecdd3" stroke="#f43f5e" stroke-width="1.5" />
+              <text x="755" y="361" text-anchor="middle" font-size="13" font-weight="700" fill="#881337">Erro JSON</text>
+              <text x="755" y="379" text-anchor="middle" font-size="12" fill="#9f1239">Fora [0.0, 1.0]</text>
+            </g>
+
+            <g class="miro-node" data-id="rust-guards" data-flows="all input">
+              <rect class="miro-shape" x="845" y="225" width="155" height="72" rx="10" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5" />
+              <text x="922.5" y="249" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Rust Enigo</text>
+              <text x="922.5" y="267" text-anchor="middle" font-size="12" fill="#dbeafe">BlockInput RAII</text>
+              <text x="922.5" y="284" text-anchor="middle" font-size="12" fill="#dbeafe">+ focus_guard</text>
+            </g>
+
+            <g class="miro-node" data-id="tool-capture" data-flows="all vision">
+              <rect class="miro-shape" x="530" y="428" width="145" height="72" rx="10" fill="#facc15" stroke="#eab308" stroke-width="1.5" />
+              <text x="602.5" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">capture_screen</text>
+              <text x="602.5" y="479" text-anchor="middle" font-size="12" fill="#1e293b">Delay 100ms</text>
+            </g>
+
+            <g class="miro-node" data-id="rust-capture" data-flows="all input vision zorder">
+              <rect class="miro-shape" x="1025" y="135" width="155" height="84" rx="10" fill="#10b981" stroke="#059669" stroke-width="1.5" />
+              <text x="1102.5" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Captura GDI</text>
+              <text x="1102.5" y="179" text-anchor="middle" font-size="12" fill="#ecfdf5">VirtualScreen</text>
+              <text x="1102.5" y="196" text-anchor="middle" font-size="12" fill="#ecfdf5">BitBlt + DPI V2</text>
+            </g>
+
+            <g class="miro-node" data-id="py-pipeline" data-flows="all input vision zorder">
+              <rect class="miro-shape" x="1025" y="355" width="155" height="84" rx="10" fill="#fda4af" stroke="#f43f5e" stroke-width="1.5" />
+              <text x="1102.5" y="381" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Pipeline LLM</text>
+              <text x="1102.5" y="400" text-anchor="middle" font-size="12" fill="#334155">LANCZOS ≤1024px</text>
+              <text x="1102.5" y="418" text-anchor="middle" font-size="12" fill="#334155">Grayscale "L" q=60</text>
+            </g>
+
+            <!-- BADGES FLUTUANTES COM PONTEIROS (ESTILO MIRO) -->
+            <g class="miro-edge" data-flows="all input vision zorder">
+              <polygon points="88,204 97,218 82,212" fill="#60a5fa" />
+              <rect x="26" y="178" width="110" height="26" rx="13" fill="#60a5fa" />
+              <text x="81" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Agente / LLM</text>
+            </g>
+
+            <g class="miro-edge" data-flows="all input vision zorder">
+              <polygon points="266,315 270,301 278,313" fill="#4ade80" />
+              <rect x="208" y="314" width="108" height="26" rx="13" fill="#4ade80" />
+              <text x="262" y="331" text-anchor="middle" font-size="12" font-weight="700" fill="#052e16">Python MCP</text>
+            </g>
+
+            <g class="miro-edge" data-flows="all zorder">
+              <polygon points="802,34 812,46 792,38" fill="#a855f7" />
+              <rect x="736" y="10" width="106" height="24" rx="12" fill="#a855f7" />
+              <text x="789" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Win32 DWM</text>
+            </g>
+
+            <g class="miro-edge" data-flows="all input">
+              <polygon points="914,205 922,219 928,205" fill="#38bdf8" />
+              <rect x="870" y="180" width="100" height="25" rx="12.5" fill="#38bdf8" />
+              <text x="920" y="197" text-anchor="middle" font-size="12" font-weight="700" fill="#082f49">Rust PyO3</text>
+            </g>
+
+            <g class="miro-edge" data-flows="all input vision zorder">
+              <polygon points="932,520 942,538 924,528" fill="#f472b6" />
+              <rect x="868" y="494" width="118" height="26" rx="13" fill="#f472b6" />
+              <text x="927" y="511" text-anchor="middle" font-size="12" font-weight="700" fill="#500724">Feedback Loop</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Arquitetura em 4 Camadas + Painel Inspetor -->
+    <div id="main-grid" class="main-grid">
+
+      <!-- Coluna das 4 Camadas Estruturais -->
+      <main id="layers-section" class="layers-col">
+
+        <!-- CAMADA 1 -->
+        <section class="card layer-card">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="dot" style="background:var(--chart-1);"></span>
+              <h2>Camada 1 — Orquestração LLM (Antigravity / Gemini)</h2>
+            </div>
+            <span class="text-xs font-mono muted">antigravity_mcp_config.json</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="flow-node" data-id="llm-intent" data-flows="all input vision zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--chart-1);">1. Intenção &amp; Visão</span>
+                <span class="text-xs font-mono muted">Prompt</span>
+              </div>
+              <p class="text-xs muted">Recebe o objetivo do usuário e analisa a captura atual em escala de cinza (1024×576).</p>
+            </div>
+
+            <div class="flow-node" data-id="llm-decision" data-flows="all input vision zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--chart-1);">2. Planejamento Espacial</span>
+                <span class="text-xs font-mono muted">[0.0, 1.0]</span>
+              </div>
+              <p class="text-xs muted">Calcula coordenadas normalizadas (x_rel, y_rel) ou título exato da aba/janela alvo.</p>
+            </div>
+
+            <div class="flow-node" data-id="mcp-transport" data-flows="all input vision zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--chart-1);">3. Transporte JSON-RPC</span>
+                <span class="text-xs font-mono muted">stdio</span>
+              </div>
+              <p class="text-xs muted">Envia chamada de ferramenta ao servidor MCP e aguarda retorno [TextContent, ImageContent].</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conector 1 <-> 2 -->
+        <div class="connector-line" data-flows="all input vision zorder">
+          <div class="connector-item font-mono muted">
+            <svg width="20" height="24" viewBox="0 0 20 24" style="color:var(--primary);" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 2 V20 M4 14 L10 20 L16 14" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>JSON-RPC Tool Call (stdin)</span>
+          </div>
+          <div class="connector-item font-mono" style="color:var(--success);">
+            <svg width="20" height="24" viewBox="0 0 20 24" style="color:var(--success);" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 22 V4 M4 10 L10 4 L16 10" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Feedback Visual Base64 + JSON (stdout)</span>
+          </div>
+        </div>
+
+        <!-- CAMADA 2 -->
+        <section class="card layer-card">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="dot" style="background:var(--chart-2);"></span>
+              <h2>Camada 2 — Daemon MCP em Python</h2>
+            </div>
+            <span class="text-xs font-mono muted">mcp_daemon/server.py (v0.4.1)</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="flow-node" data-id="py-focus-assist" data-flows="all input vision zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--warning);">Ciclo de Vida: set_focus_assist()</span>
+                <span class="text-xs font-mono muted">winreg + atexit</span>
+              </div>
+              <p class="text-xs muted">Silencia notificações toast no arranque (nível 2) e restaura automaticamente ao encerrar.</p>
+            </div>
+
+            <div class="flow-node" data-id="py-cooldown" data-flows="all input vision zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--warning);">Porta de Entrada: apply_cpu_cooldown()</span>
+                <span class="text-xs font-mono muted">1.2s async</span>
+              </div>
+              <p class="text-xs muted">Executado na 1ª linha de todas as 8 tools para evitar thermal throttling e gargalo de CPU.</p>
+            </div>
+          </div>
+
+          <div class="text-xs muted" style="font-weight:600;">8 Ferramentas Expostas (@server.tool com schemas minificados — 4.453 bytes):</div>
+          <div class="grid-4">
+            <div class="flow-node" data-id="tool-capture" data-flows="all vision">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--success);">capture_screen</div>
+              <div class="text-xs muted">Captura passiva + delay 100ms</div>
+            </div>
+            <div class="flow-node" data-id="tool-click" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--primary);">execute_click</div>
+              <div class="text-xs muted">_norm_to_pixel(x_rel, y_rel)</div>
+            </div>
+            <div class="flow-node" data-id="tool-move" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--primary);">execute_move</div>
+              <div class="text-xs muted">Move cursor [0.0, 1.0] sem clique</div>
+            </div>
+            <div class="flow-node" data-id="tool-scroll" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--primary);">execute_scroll</div>
+              <div class="text-xs muted">Rolagem vertical/horizontal</div>
+            </div>
+            <div class="flow-node" data-id="tool-type" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--chart-3);">execute_type</div>
+              <div class="text-xs muted">Texto + press_enter opcional</div>
+            </div>
+            <div class="flow-node" data-id="tool-key" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--chart-3);">execute_press_key</div>
+              <div class="text-xs muted">Tecla única (enter, tab, f1..f12)</div>
+            </div>
+            <div class="flow-node" data-id="tool-hotkey" data-flows="all input">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--chart-3);">execute_hotkey</div>
+              <div class="text-xs muted">Combos (win+r, alt+f4, ctrl+c)</div>
+            </div>
+            <div class="flow-node" data-id="tool-window" data-flows="all zorder">
+              <div class="text-xs font-mono" style="font-weight:700;color:var(--chart-4);">manage_window</div>
+              <div class="text-xs muted">Foco + maximização por título</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="flow-node" data-id="py-norm" data-flows="all input">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--primary);">Conversão Vetorizada: _norm_to_pixel()</span>
+                <span class="text-xs font-mono muted">NumPy rint+clip</span>
+              </div>
+              <p class="text-xs muted">Valida [0.0, 1.0], consulta VirtualScreen e converte para pixels exatos sem loops.</p>
+            </div>
+
+            <div class="flow-node" data-id="py-pipeline" data-flows="all vision input zorder">
+              <div class="flow-node-head">
+                <span class="text-xs" style="font-weight:700;color:var(--success);">Loop Visual: process_screenshot_for_llm()</span>
+                <span class="text-xs font-mono muted">-74.8% bytes</span>
+              </div>
+              <p class="text-xs muted">Delay adaptativo → LANCZOS ≤1024px → Escala de cinza "L" → JPEG q=60 → Base64 (~49 KB).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conector 2 <-> 3 -->
+        <div class="connector-line" data-flows="all input vision zorder">
+          <div class="connector-item font-mono muted">
+            <svg width="20" height="24" viewBox="0 0 20 24" style="color:var(--primary);" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 2 V20 M4 14 L10 20 L16 14" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>FFI PyO3 (actuator_core.pyd --release)</span>
+          </div>
+          <div class="connector-item font-mono" style="color:var(--success);">
+            <svg width="20" height="24" viewBox="0 0 20 24" style="color:var(--success);" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 22 V4 M4 10 L10 4 L16 10" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Bytes JPEG GIL-Free / Status bool</span>
+          </div>
+        </div>
+
+        <!-- CAMADA 3 -->
+        <section class="card layer-card">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="dot" style="background:var(--chart-4);"></span>
+              <h2>Camada 3 — Motor Nativo em Rust (PyO3)</h2>
+            </div>
+            <span class="text-xs font-mono muted">actuator_core/src/lib.rs</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="flow-node" data-id="rust-guards" data-flows="all input vision zorder">
+              <div class="text-xs" style="font-weight:700;color:var(--warning);">Blindagem &amp; Inicialização</div>
+              <ul class="text-xs muted">
+                <li>HIGH_PRIORITY_CLASS + No-Sleep</li>
+                <li>Per-Monitor DPI V2 (1:1 px)</li>
+                <li>ensure_input_desktop()</li>
+                <li>focus_guard() + InputBlockGuard</li>
+              </ul>
+            </div>
+
+            <div class="flow-node" data-id="rust-capture" data-flows="all vision input zorder">
+              <div class="text-xs" style="font-weight:700;color:var(--success);">Captura GDI (GIL-Free)</div>
+              <ul class="text-xs muted">
+                <li>py.allow_threads()</li>
+                <li>SM_*VIRTUALSCREEN (Multi-Monitor)</li>
+                <li>BitBlt + GetDIBits (BGRA → RGBA)</li>
+                <li>JpegEncoder nativo (~140 ms)</li>
+              </ul>
+            </div>
+
+            <div class="flow-node" data-id="rust-input-zorder" data-flows="all input zorder">
+              <div class="text-xs" style="font-weight:700;color:var(--chart-4);">Atuação Enigo &amp; DWM Z-Order</div>
+              <ul class="text-xs muted">
+                <li>BlockInput(true/false) via Drop</li>
+                <li>click_at / mouse_move / scroll</li>
+                <li>parse_key (incl. F1–F12, Delete)</li>
+                <li>focus_window (EnumWindows)</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conector 3 -> 4 -->
+        <div class="connector-line" data-flows="all input vision zorder">
+          <div class="connector-item font-mono muted">
+            <svg width="20" height="24" viewBox="0 0 20 24" style="color:var(--primary);" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 2 V20 M4 14 L10 20 L16 14" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Chamadas Win32 Syscalls (windows crate v0.62.2)</span>
+          </div>
+        </div>
+
+        <!-- CAMADA 4 -->
+        <section class="card layer-card">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="dot" style="background:var(--chart-5);"></span>
+              <h2>Camada 4 — Sistema Operacional Windows</h2>
+            </div>
+            <span class="text-xs font-mono muted">User32 • GDI32 • Kernel32 • Registro</span>
+          </div>
+
+          <div class="grid-4">
+            <div class="flow-node" data-id="os-gdi" data-flows="all vision">
+              <div class="text-xs" style="font-weight:700;">Desktop &amp; GDI</div>
+              <div class="text-xs muted">VirtualScreen físico 1:1</div>
+            </div>
+            <div class="flow-node" data-id="os-input" data-flows="all input">
+              <div class="text-xs" style="font-weight:700;">Fila SendInput</div>
+              <div class="text-xs muted">Hardware isolado por BlockInput</div>
+            </div>
+            <div class="flow-node" data-id="os-dwm" data-flows="all zorder">
+              <div class="text-xs" style="font-weight:700;">Z-Order (HWND)</div>
+              <div class="text-xs muted">Restaura, maximiza e foca janela</div>
+            </div>
+            <div class="flow-node" data-id="os-power" data-flows="all input vision zorder">
+              <div class="text-xs" style="font-weight:700;">Energia &amp; Toasts</div>
+              <div class="text-xs muted">Tela ativa + Focus Assist</div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Coluna Lateral: Inspetor Técnico + Passo-a-Passo + Estrutura -->
+      <aside id="sidebar-section" class="sidebar-col">
+
+        <div class="card sidebar-card">
+          <div class="sidebar-head">
+            <h3>Inspetor Técnico</h3>
+            <span id="inspector-badge" class="inspector-badge font-mono">Visão Geral</span>
+          </div>
+          <div id="inspector-title" class="text-sm" style="font-weight:700;">
+            Ciclo Fechado de Feedback Visual
+          </div>
+          <p id="inspector-desc" class="text-xs muted">
+            Clique em qualquer forma no quadro Miro ou bloco das 4 camadas para inspecionar assinatura, arquivos, APIs Win32 e garantias de resiliência.
+          </p>
+          <div class="inspector-meta">
+            <div>
+              <span class="muted">Arquivo: </span>
+              <span id="inspector-file" class="font-mono" style="word-break:break-all;">mcp_daemon/server.py + actuator_core/src/lib.rs</span>
+            </div>
+            <div>
+              <span class="muted">APIs / Mecanismos:</span>
+              <div id="inspector-apis" class="font-mono" style="color:var(--chart-1);margin-top:2px;">
+                MCP stdio • PyO3 • Win32 GDI • Per-Monitor DPI V2 • EnumWindows
+              </div>
+            </div>
+            <div>
+              <span class="muted">Garantia de Resiliência:</span>
+              <div id="inspector-guard" style="margin-top:2px;">
+                Cooldown de 1.2s, Focus Assist ativo, sem suspensão de tela e bloqueio físico RAII durante injeção.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card sidebar-card">
+          <div class="sidebar-head">
+            <h3>Passo-a-Passo de uma Execução</h3>
+          </div>
+          <ol class="steps-list">
+            <li>
+              <span class="step-num font-mono">1</span>
+              <span class="muted"><strong style="color:var(--foreground);">Gate de CPU:</strong> <code class="font-mono">apply_cpu_cooldown()</code> garante intervalo mínimo de 1.2s entre chamadas.</span>
+            </li>
+            <li>
+              <span class="step-num font-mono">2</span>
+              <span class="muted"><strong style="color:var(--foreground);">Mapeamento / Z-Order:</strong> converte <code class="font-mono">[0.0, 1.0]</code> via NumPy ou foca janela específica via <code class="font-mono">EnumWindows</code>.</span>
+            </li>
+            <li>
+              <span class="step-num font-mono">3</span>
+              <span class="muted"><strong style="color:var(--foreground);">Blindagem Win32:</strong> <code class="font-mono">ensure_input_desktop()</code> + <code class="font-mono">focus_guard()</code> + <code class="font-mono">InputBlockGuard</code> antes do <code class="font-mono">enigo</code>.</span>
+            </li>
+            <li>
+              <span class="step-num font-mono">4</span>
+              <span class="muted"><strong style="color:var(--foreground);">Estabilização Adaptativa:</strong> aguarda 100ms–600ms para a UI do Windows renderizar o estado resultante.</span>
+            </li>
+            <li>
+              <span class="step-num font-mono">5</span>
+              <span class="muted"><strong style="color:var(--foreground);">Captura + Compressão LLM:</strong> GDI <code class="font-mono">BitBlt</code> sem GIL → <code class="font-mono">LANCZOS 1024px</code> Grayscale JPEG (<code class="font-mono">~49 KB</code>) retornado ao modelo.</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="card sidebar-card">
+          <div class="sidebar-head">
+            <h3>Estrutura do Repositório</h3>
+          </div>
+          <pre class="repo-tree">hopeful-hertz/
+├── actuator_core/
+│   ├── Cargo.toml (v0.4.1)
+│   └── src/lib.rs (Win32 + Enigo + PyO3)
+├── mcp_daemon/
+│   ├── server.py (8 MCP Tools + LLM Pipe)
+│   └── requirements.txt
+├── antigravity_mcp_config.json
+├── test_actuator.py (Suíte E2E + Bench)
+├── fluxograma_arquitetura.html
+├── relatorio_execucao_orquestrador_mcp.md
+├── relatorio_de_otimizacao.md
+└── relatorio_resiliencia_e_z_order.md</pre>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const NODE_DETAILS = {
+      "llm-intent": {
+        badge: "Camada 1",
+        title: "Intenção & Análise Visual",
+        desc: "O modelo multimodal interpreta a solicitação do usuário e analisa a captura anterior em escala de cinza (máx. 1024px) para decidir a próxima ação.",
+        file: "Cliente LLM (Antigravity / Gemini)",
+        apis: "ImageContent (image/jpeg Base64 ~49.9 KB) + TextContent JSON",
+        guard: "Redução de 74.8% no payload visual economiza tokens e acelera o raciocínio."
+      },
+      "llm-decision": {
+        badge: "Camada 1",
+        title: "Planejamento Espacial Normalizado",
+        desc: "Coordenadas sempre são expressas em decimais relativos [0.0, 1.0]. Para troca de janelas, aplica-se a Regra de Hiper-Especificidade usando o título da aba/documento.",
+        file: "Schemas Pydantic em mcp_daemon/server.py",
+        apis: "x_rel, y_rel ∈ [0.0, 1.0] • title_substring específico",
+        guard: "Invariância geométrica de aspecto independente do tamanho da janela."
+      },
+      "mcp-transport": {
+        badge: "Decisão / Roteamento",
+        title: "Roteamento MCP stdio (JSON-RPC)",
+        desc: "Canal de comunicação padrão entre o Antigravity e o daemon Python, roteando chamadas entre Gestão de Janelas (Z-Order), Atuação Física (Mouse/Teclado) ou Captura Passiva.",
+        file: "antigravity_mcp_config.json + mcp_daemon/server.py",
+        apis: "Model Context Protocol • stdio • schemas minificados (4.453 bytes)",
+        guard: "Redução de 37.3% no overhead estático de definição das ferramentas."
+      },
+      "py-focus-assist": {
+        badge: "Ciclo de Vida",
+        title: "Supressão de Notificações (Focus Assist)",
+        desc: "Ativa o nível 2 (Alarmes apenas) no Registro do Windows durante o boot do servidor e restaura para nível 0 ao encerrar.",
+        file: "mcp_daemon/server.py :: set_focus_assist()",
+        apis: "winreg • HKCU\\...\\Notifications\\Settings\\NOC_GLOBAL_SETTING_TOASTS_LEVEL",
+        guard: "Impede que pop-ups/toasts cubram botões durante a automação; fallback seguro sem erro."
+      },
+      "py-cooldown": {
+        badge: "Throttling",
+        title: "MCP Daemon & Limitador de CPU",
+        desc: "Porta de entrada do servidor Python: aplica Focus Assist no boot e garante intervalo mínimo de 1.2s entre chamadas consecutivas via asyncio.sleep.",
+        file: "mcp_daemon/server.py :: apply_cpu_cooldown()",
+        apis: "MIN_TOOL_COOLDOWN = 1.2s • asyncio.sleep() • winreg",
+        guard: "Protege o processador contra thermal throttling e evita notificações sobrepostas."
+      },
+      "py-bounds-check": {
+        badge: "Decisão",
+        title: "Validação de Limites [0.0, 1.0]",
+        desc: "Verifica se as coordenadas relativas fornecidas pelo modelo são numéricas válidas (não-NaN) e pertencem estritamente ao intervalo [0.0, 1.0].",
+        file: "mcp_daemon/server.py :: _norm_to_pixel()",
+        apis: "numpy.isnan() • boolean mask (0.0 <= coords <= 1.0)",
+        guard: "Previne cliques fora da área virtual do monitor."
+      },
+      "py-bounds-error": {
+        badge: "Tratamento de Erro",
+        title: "Erro JSON Estruturado (Out of Bounds)",
+        desc: "Quando coordenadas estão fora de [0.0, 1.0], o daemon aborta o envio ao Rust e devolve imediatamente um TextContent JSON de erro ao LLM para autocorreção.",
+        file: "mcp_daemon/server.py :: execute_click() / execute_move()",
+        apis: "ValueError → json.dumps({'status':'error', ...})",
+        guard: "Nenhuma syscall Win32 ou bloqueio de hardware é disparado com coordenadas inválidas."
+      },
+      "tool-capture": {
+        badge: "MCP Tool #1",
+        title: "capture_screen(format, quality, delay_ms)",
+        desc: "Captura o estado atual da tela sem emitir comandos de mouse ou teclado.",
+        file: "mcp_daemon/server.py :: capture_screen()",
+        apis: "actuator_core.get_screenshot_raw() → process_screenshot_for_llm()",
+        guard: "Delay padrão 100ms + cooldown 1.2s."
+      },
+      "tool-click": {
+        badge: "MCP Tool #2",
+        title: "execute_click(x_rel, y_rel, button, delay_ms)",
+        desc: "Converte coordenadas [0.0, 1.0] para pixels reais, foca a janela sob o cursor e executa clique left/right/middle.",
+        file: "mcp_daemon/server.py :: execute_click()",
+        apis: "_norm_to_pixel() → actuator_core.click_at() → _get_feedback_payload()",
+        guard: "Rejeita valores fora de [0.0, 1.0]; delay padrão 500ms para estabilização da UI."
+      },
+      "tool-move": {
+        badge: "MCP Tool #3",
+        title: "execute_move(x_rel, y_rel)",
+        desc: "Posiciona o cursor em (x_rel, y_rel) no espaço VirtualScreen sem clicar.",
+        file: "mcp_daemon/server.py :: execute_move()",
+        apis: "_norm_to_pixel() → actuator_core.mouse_move()",
+        guard: "Retorna coordenadas relativas e em pixels calculadas."
+      },
+      "tool-scroll": {
+        badge: "MCP Tool #4",
+        title: "execute_scroll(direction, amount, delay_ms)",
+        desc: "Rola a roda do mouse vertical ou horizontalmente (up, down, left, right).",
+        file: "mcp_daemon/server.py :: execute_scroll()",
+        apis: "actuator_core.scroll() → _get_feedback_payload()",
+        guard: "Delay padrão 350ms + InputBlockGuard."
+      },
+      "tool-type": {
+        badge: "MCP Tool #5",
+        title: "execute_type(text, press_enter, delay_ms)",
+        desc: "Digita texto na janela ativa com opção de pressionar Enter em seguida.",
+        file: "mcp_daemon/server.py :: execute_type()",
+        apis: "actuator_core.type_text() → press_key('enter') opcional",
+        guard: "focus_guard(GetForegroundWindow()) + InputBlockGuard; delay 200ms (500ms com Enter)."
+      },
+      "tool-key": {
+        badge: "MCP Tool #6",
+        title: "execute_press_key(key, delay_ms)",
+        desc: "Pressiona e solta uma única tecla (enter, tab, esc, backspace, setas, f1–f12, delete).",
+        file: "mcp_daemon/server.py :: execute_press_key()",
+        apis: "actuator_core.press_key() → parse_key()",
+        guard: "Delay padrão 300ms + focus_guard + InputBlockGuard."
+      },
+      "tool-hotkey": {
+        badge: "MCP Tool #7",
+        title: "execute_hotkey(keys, delay_ms)",
+        desc: "Pressiona combinação de teclas em ordem e libera na ordem inversa (ex.: win+r, alt+f4, ctrl+c).",
+        file: "mcp_daemon/server.py :: execute_hotkey()",
+        apis: "actuator_core.hotkey() → Enigo Press / Release reverso",
+        guard: "Suporte completo a F1–F12 e Delete; delay padrão 600ms."
+      },
+      "tool-window": {
+        badge: "MCP Tool #8",
+        title: "manage_window(title_substring)",
+        desc: "Localiza janela visível pelo título específico, restaura, maximiza e força para o topo do Z-Order sem clicar na barra de tarefas.",
+        file: "mcp_daemon/server.py :: manage_window()",
+        apis: "actuator_core.focus_window() → EnumWindows + SW_RESTORE + SW_MAXIMIZE",
+        guard: "Regra de Hiper-Especificidade: proíbe termos genéricos como 'Chrome'."
+      },
+      "py-norm": {
+        badge: "Vetorização",
+        title: "Conversão Relativo → Pixel (_norm_to_pixel)",
+        desc: "Valida NaN e limites [0.0, 1.0] via NumPy, consulta VirtualScreen e aplica np.rint + np.clip para obter coordenadas inteiras exatas.",
+        file: "mcp_daemon/server.py :: _norm_to_pixel()",
+        apis: "numpy.array • numpy.rint • numpy.clip",
+        guard: "Garante que (1.0, 1.0) mapeie exatamente para (width - 1, height - 1)."
+      },
+      "py-pipeline": {
+        badge: "Pipeline Visual",
+        title: "Otimização para LLM (process_screenshot_for_llm)",
+        desc: "Reduz a imagem capturada pelo Rust para no máximo 1024px (LANCZOS), converte para escala de cinza 8-bit ('L') e recomprime em JPEG quality=60.",
+        file: "mcp_daemon/server.py :: process_screenshot_for_llm()",
+        apis: "Pillow Image.Resampling.LANCZOS • mode='L' • optimize=True",
+        guard: "Payload caiu de 197.88 KB para ~49.93 KB (-74.8%) mantendo legibilidade de UI."
+      },
+      "rust-guards": {
+        badge: "Rust Core",
+        title: "Inicialização, Enigo & Blindagem Win32",
+        desc: "Executa eventos de mouse/teclado com prioridade HIGH_PRIORITY_CLASS, Per-Monitor DPI V2, focus_guard() e bloqueio físico RAII (BlockInput).",
+        file: "actuator_core/src/lib.rs :: click_at(), type_text(), ensure_input_desktop()",
+        apis: "InputBlockGuard (Drop) • AttachThreadInput • Enigo • SetProcessDpiAwarenessContext",
+        guard: "Resolve erro HRESULT 0x80070006, distorção de DPI 125% e interferência física do usuário."
+      },
+      "rust-capture": {
+        badge: "Rust GDI",
+        title: "Captura Nativa GIL-Free",
+        desc: "Libera o GIL Python com py.allow_threads(), captura todo o VirtualScreen via BitBlt + GetDIBits e codifica em JPEG (~140 ms).",
+        file: "actuator_core/src/lib.rs :: capture_screen_gdi()",
+        apis: "py.allow_threads • BitBlt • GetDIBits • SM_*VIRTUALSCREEN • JpegEncoder",
+        guard: "Speedup de 6.7x comparado ao perfil dev inicial (940.73 ms → 140.36 ms)."
+      },
+      "rust-input-zorder": {
+        badge: "Rust Atuador",
+        title: "DWM Z-Order (focus_window) & Enigo",
+        desc: "Itera janelas visíveis via EnumWindows, restaura e maximiza o HWND alvo, e aplica focus_guard() + SetForegroundWindow().",
+        file: "actuator_core/src/lib.rs :: focus_window(), parse_key()",
+        apis: "EnumWindows • ShowWindow(SW_RESTORE/SW_MAXIMIZE) • AttachThreadInput",
+        guard: "Elimina cliques na barra de tarefas e falhas por hover previews do Windows."
+      },
+      "os-gdi": {
+        badge: "Windows OS",
+        title: "Subsistema Gráfico GDI & VirtualScreen",
+        desc: "Fornece o framebuffer físico 1:1 de todos os monitores conectados sem virtualização de escala.",
+        file: "Windows Win32 GDI32 / User32",
+        apis: "GetDC • CreateCompatibleBitmap • GetSystemMetrics(SM_*VIRTUALSCREEN)",
+        guard: "Compatível com setups multi-monitor com offsets negativos ou positivos."
+      },
+      "os-input": {
+        badge: "Windows OS",
+        title: "Fila de Input & Hardware",
+        desc: "Recebe eventos sintéticos do Enigo enquanto eventos físicos do usuário ficam temporariamente bloqueados.",
+        file: "Windows User32 Input Queue",
+        apis: "SendInput • BlockInput",
+        guard: "Sujeito à política UIPI do Windows (janelas Admin exigem daemon elevado)."
+      },
+      "os-dwm": {
+        badge: "Windows OS",
+        title: "Desktop Window Manager (Z-Order)",
+        desc: "Aplica restauração, maximização e promoção ao topo do Z-Order diretamente no HWND alvo.",
+        file: "Windows User32 / DWM",
+        apis: "ShowWindow(SW_RESTORE / SW_MAXIMIZE) • SetForegroundWindow",
+        guard: "Elimina necessidade de clicar na barra de tarefas ou lidar com miniaturas hover."
+      },
+      "os-power": {
+        badge: "Windows OS",
+        title: "Gestão de Energia & Notificações",
+        desc: "Mantém monitor e CPU acordados e suprime banners toast durante automações prolongadas.",
+        file: "Windows Kernel32 & Registry",
+        apis: "SetThreadExecutionState • NOC_GLOBAL_SETTING_TOASTS_LEVEL",
+        guard: "Evita bloqueio de tela ou pop-ups cobrindo elementos alvo."
+      }
+    };
+
+    const flowNodes = document.querySelectorAll(".flow-node");
+    const miroNodes = document.querySelectorAll(".miro-node");
+    const connectors = document.querySelectorAll(".connector-line");
+    const miroEdges = document.querySelectorAll(".miro-edge");
+    const filterButtons = document.querySelectorAll(".flow-btn");
+    const viewButtons = document.querySelectorAll(".view-btn");
+
+    const miroSection = document.getElementById("miro-section");
+    const layersSection = document.getElementById("layers-section");
+    const sidebarSection = document.getElementById("sidebar-section");
+    const themeToggleBtn = document.getElementById("theme-toggle");
+
+    const badgeEl = document.getElementById("inspector-badge");
+    const titleEl = document.getElementById("inspector-title");
+    const descEl = document.getElementById("inspector-desc");
+    const fileEl = document.getElementById("inspector-file");
+    const apisEl = document.getElementById("inspector-apis");
+    const guardEl = document.getElementById("inspector-guard");
+
+    const svgWrap = document.getElementById("miro-svg-wrap");
+    const zoomResetBtn = document.getElementById("zoom-reset");
+    let zoomPct = 100;
+
+    function applyTheme(theme) {
+      if (theme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        themeToggleBtn.textContent = "Tema: Escuro";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeToggleBtn.textContent = "Tema: Claro";
+      }
+    }
+
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(prefersDark ? "dark" : "light");
+
+    themeToggleBtn.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      applyTheme(isDark ? "light" : "dark");
+    });
+
+    function updateZoom(newPct) {
+      zoomPct = Math.max(70, Math.min(160, newPct));
+      svgWrap.style.width = zoomPct + "%";
+      svgWrap.style.maxWidth = zoomPct === 100 ? "1200px" : "none";
+      zoomResetBtn.textContent = zoomPct + "%";
+    }
+
+    document.getElementById("zoom-in").addEventListener("click", () => updateZoom(zoomPct + 15));
+    document.getElementById("zoom-out").addEventListener("click", () => updateZoom(zoomPct - 15));
+    zoomResetBtn.addEventListener("click", () => updateZoom(100));
+
+    document.getElementById("download-svg").addEventListener("click", () => {
+      const svgEl = document.getElementById("miro-svg");
+      const clone = svgEl.cloneNode(true);
+      const styles = getComputedStyle(document.documentElement);
+      let raw = new XMLSerializer().serializeToString(clone);
+
+      const vars = [
+        "--background", "--card", "--content", "--border", "--foreground",
+        "--muted-foreground", "--primary", "--primary-foreground",
+        "--success", "--warning", "--error", "--chart-1", "--chart-4"
+      ];
+      vars.forEach((v) => {
+        const val = styles.getPropertyValue(v).trim();
+        if (val) {
+          raw = raw.split("var(" + v + ")").join(val);
+        }
+      });
+
+      const blob = new Blob([raw], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fluxograma_miro_v0.4.1.svg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    function setFlowFilter(flow) {
+      filterButtons.forEach((btn) => {
+        btn.classList.toggle("btn-active", btn.dataset.flow === flow);
+      });
+
+      [...flowNodes, ...miroNodes].forEach((node) => {
+        const flows = (node.dataset.flows || "").split(" ");
+        const match = flow === "all" || flows.includes(flow);
+        node.classList.toggle("dimmed", !match);
+      });
+
+      [...connectors, ...miroEdges].forEach((edge) => {
+        const flows = (edge.dataset.flows || "").split(" ");
+        const match = flow === "all" || flows.includes(flow);
+        edge.classList.toggle("dimmed", !match);
+      });
+    }
+
+    function setViewMode(mode) {
+      viewButtons.forEach((btn) => {
+        btn.classList.toggle("btn-active", btn.dataset.view === mode);
+      });
+
+      miroSection.classList.toggle("hidden", mode === "layers");
+      layersSection.classList.toggle("hidden", mode === "miro");
+      sidebarSection.classList.toggle("sidebar-full", mode === "miro");
+      sidebarSection.classList.toggle("sidebar-col", mode !== "miro");
+    }
+
+    function selectById(id) {
+      const info = NODE_DETAILS[id];
+      if (!info) return;
+
+      [...flowNodes, ...miroNodes].forEach((el) => {
+        el.classList.toggle("active-node", el.dataset.id === id);
+      });
+
+      badgeEl.textContent = info.badge;
+      titleEl.textContent = info.title;
+      descEl.textContent = info.desc;
+      fileEl.textContent = info.file;
+      apisEl.textContent = info.apis;
+      guardEl.textContent = info.guard;
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => setFlowFilter(btn.dataset.flow));
+    });
+
+    viewButtons.forEach((btn) => {
+      btn.addEventListener("click", () => setViewMode(btn.dataset.view));
+    });
+
+    [...flowNodes, ...miroNodes].forEach((el) => {
+      el.addEventListener("click", () => selectById(el.dataset.id));
+    });
+  </script>
+</body>
+</html>
